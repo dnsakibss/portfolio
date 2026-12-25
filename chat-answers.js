@@ -1,10 +1,21 @@
 // Built-in answers, used when the AI endpoint is not set up or not reachable.
 // answerLocally(question) returns plain text made only from projects-data.js and profile-data.js.
 globalThis.answerLocally = function (question) {
-  const q = ' ' + question.toLowerCase().replace(/[?!,;:"()]/g, ' ').replace(/['’]s\b/g, '').replace(/\.(?=\s|$)/g, ' ').replace(/\s+/g, ' ') + ' ';
+  const q = ' ' + question.toLowerCase().replace(/[?!,;:"()]/g, ' ').replace(/['’]s\b/g, '').replace(/\.(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
   const P = globalThis.PROFILE, all = globalThis.PROJECTS;
   const has = (...words) => words.some(w => q.includes(' ' + w + ' '));
   const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+
+  // Small talk
+  const words = q.trim().split(' ').length;
+  if (/ how (are|r) (you|u) | how( is)? it going | how do you do | whats? up | sup /.test(q) && words <= 8)
+    return 'I\'m doing great, thanks for asking! I hope your day is going well too. Would you like to hear about Sakib\'s projects or papers?';
+  if (/ how is (he|she|sakib|nazmus)( doing| today| now)* $/.test(q) || / how are they( doing)? $/.test(q))
+    return 'That\'s kind of you to ask! I can\'t see how Sakib is doing today, but Sakib would be glad to hear from you by email.';
+  if (words <= 6 && has('bye', 'goodbye', 'see you', 'good night')) return 'Goodbye, and thanks for stopping by! Come back any time.';
+  if (words <= 6 && has('thanks', 'thank', 'thx')) return 'You\'re very welcome! Ask me anything else you\'d like to know about Sakib.';
+  if (words <= 4 && has('hi', 'hello', 'hey', 'salam', 'assalamualaikum', 'good morning', 'good afternoon', 'good evening'))
+    return 'Hello, nice to meet you! I can tell you about Sakib\'s projects, papers and skills. What would you like to know?';
 
   // A project by name
   const names = [
@@ -57,8 +68,6 @@ globalThis.answerLocally = function (question) {
   if (has('project', 'projects', 'work', 'built', 'build', 'made', 'portfolio'))
     return 'There are ' + all.length + ' projects here: ' + list(all.map(p => p.title)) + '.';
   if (has('where', 'location', 'based', 'live', 'country')) return 'Sakib is based in ' + P.location + '.';
-  if (has('hi', 'hello', 'hey', 'salam', 'assalamualaikum')) return 'Hello! Ask me about Sakib\'s projects, papers, skills or how to get in touch.';
-  if (has('thanks', 'thank', 'thx')) return 'You\'re welcome. Ask me anything else about Sakib\'s work.';
   if (has('who', 'about', 'sakib', 'yourself')) return P.about;
-  return 'I don\'t have an answer to that. I can tell you about Sakib\'s projects, papers, skills, studies and contact details.';
+  return 'Sorry, I don\'t know that one! I\'d be happy to tell you about Sakib\'s projects, papers, skills, studies and contact details.';
 };

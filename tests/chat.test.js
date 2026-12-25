@@ -55,7 +55,9 @@ test("built-in answers", () => {
     ["Which projects use C#?", /CivicLens and CivicLens 2\.0/], ["What is CivicLens 2.0?", /^CivicLens 2\.0:/],
     ["Tell me about CivicLens", /^CivicLens:/], ["Does Sakib know Java?", /Hotel Management System/],
     ["Is Sakib looking for a job?", /internship/], ["Where does Sakib study?", /AIUB/], ["Where is Sakib based?", /Dhaka/],
-    ["Who is Sakib?", /Computer Science/], ["hello", /Hello/], ["What is the weather in Paris?", /don't have an answer/],
+    ["Who is Sakib?", /Computer Science/], ["hello", /Hello/], ["What is the weather in Paris?", /don't know that one/],
+    ["how are you", /doing great/], ["How are you?", /doing great/], ["how's it going", /doing great/], ["how is he", /kind of you/], ["How is Sakib?", /kind of you/],
+    ["thank you!", /welcome/], ["bye", /Goodbye/], ["hello, which projects use C#?", /CivicLens/], ["How is Sakib using Python?", /Python/],
     ["Where has Sakib used Scikit-learn?", /Wearable/], ["Where has Sakib used .NET?", /CivicLens/], ["Where has Sakib used XGBoost?", /none of the projects/],
     ["Where has Sakib used C++?", /4-Scene/], ["Where has Sakib used PHP?", /Library/], ["What are Sakib's skills?", /Programming: Python/], ["how can I contact him", /email/]
   ];

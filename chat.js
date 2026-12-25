@@ -17,7 +17,7 @@
     panel.hidden = false;
     document.body.classList.add('chat-open');
     if (!log.childElementCount) {
-      log.append(el('p', 'bot', 'Hi! Ask me about Sakib\'s projects, papers or skills.'));
+      log.append(el('p', 'bot', 'Hi there, welcome! What would you like to know about Sakib?'));
       showSuggestions(['What did Sakib build with ECG?', 'Any published papers?', 'Which projects use C#?', 'Is Sakib looking for a job?']);
     }
     input.focus({ preventScroll: true });
