@@ -1,18 +1,19 @@
-// Chatbot endpoint for Vercel. Needs the ANTHROPIC_API_KEY environment variable.
-// Without it this returns 503 and chat.js answers from the built-in facts instead.
-import Anthropic from "@anthropic-ai/sdk";
+// Chatbot endpoint for Vercel. Uses Groq's free plan; needs the GROQ_API_KEY environment variable.
+// Without a key, or when the free quota is used up, this returns an error status
+// and chat.js answers from the built-in facts instead.
 import "../projects-data.js";
 import "../profile-data.js";
 
-const MODEL = "claude-opus-5-6";
-const MAX_MESSAGES = 11;
+const API = "https://api.groq.com/openai/v1/chat/completions";
+const MODEL = "openai/gpt-oss-120b";
+const MAX_MESSAGES = 7;
 const MAX_CHARS = 1500;
-const LIMIT = 12; // questions per visitor
+const LIMIT = 8; // questions per visitor in each window; the free plan allows 100 a day in total
 const WINDOW_MS = 10 * 60 * 1000;
 
 const facts = JSON.stringify({
   profile: globalThis.PROFILE,
-  projects: globalThis.PROJECTS.map(({ title, type, summary, tags, overview, highlights }) => ({ title, type, summary, tags, overview, highlights }))
+  projects: globalThis.PROJECTS.map(({ title, type, summary, tags, highlights }) => ({ title, type, summary, tags, highlights }))
 });
 
 const SYSTEM = `You are the assistant on Nazmus Sakib Sami's portfolio website. Visitors are often recruiters, researchers and fellow students. Answer their questions about Sakib's work using only the facts below.
@@ -23,7 +24,7 @@ Reply in one to three short sentences of plain text, without markdown, lists or 
 ${facts}
 </facts>`;
 
-// Best effort: each server instance keeps its own count. A spend limit in the Claude Console is the hard cap.
+// Best effort: each server instance keeps its own count.
 const hits = new Map();
 function limited(visitor) {
   const now = Date.now();
@@ -44,7 +45,7 @@ function validMessages(m) {
 const fail = (status, error) => Response.json({ error }, { status });
 
 export async function POST(request) {
-  if (!process.env.ANTHROPIC_API_KEY) return fail(503, "not_configured");
+  if (!process.env.GROQ_API_KEY) return fail(503, "not_configured");
 
   const origin = request.headers.get("origin");
   if (origin && (!URL.canParse(origin) || new URL(origin).host !== request.headers.get("host"))) return fail(403, "wrong_origin");
@@ -56,48 +57,30 @@ export async function POST(request) {
   const visitor = (request.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim();
   if (limited(visitor)) return fail(429, "too_many_questions");
 
-  const client = new Anthropic({ timeout: 25_000, maxRetries: 1 });
-  const stream = client.beta.messages.stream({
-    model: MODEL,
-    max_tokens: 2000, // short answers; keeps the cost of one question small
-    output_config: { effort: "low" },
-    system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    messages: body.messages.map(({ role, content }) => ({ role, content }))
-  });
-
-  const events = stream[Symbol.asyncIterator]();
-  const nextText = async () => {
-    for (;;) {
-      const { value, done } = await events.next();
-      if (done) return null;
-      if (value.type === "content_block_delta" && value.delta.type === "text_delta") return value.delta.text;
-    }
-  };
-
-  // Wait for the first words, so a failed call returns an error status and the page can fall back.
-  let first;
+  let answer;
   try {
-    first = await nextText();
+    const res = await fetch(API, {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${process.env.GROQ_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: MODEL,
+        messages: [{ role: "system", content: SYSTEM }, ...body.messages.map(({ role, content }) => ({ role, content }))],
+        reasoning_effort: "low",
+        include_reasoning: false,
+        max_completion_tokens: 1024
+      }),
+      signal: AbortSignal.timeout(20_000)
+    });
+    if (!res.ok) {
+      console.error("Groq request failed:", res.status);
+      return fail(res.status === 429 ? 429 : 502, "upstream");
+    }
+    answer = (await res.json()).choices?.[0]?.message?.content?.trim();
   } catch (error) {
-    if (error instanceof Anthropic.RateLimitError) return fail(429, "busy");
-    console.error("Claude request failed:", error instanceof Anthropic.APIError ? error.status : error);
+    console.error("Groq request failed:", error.name);
     return fail(502, "upstream");
   }
-  if (first === null) return fail(502, "no_answer");
+  if (!answer) return fail(502, "no_answer");
 
-  const encoder = new TextEncoder();
-  return new Response(new ReadableStream({
-    async start(controller) {
-      try {
-        for (let text = first; text !== null; text = await nextText()) controller.enqueue(encoder.encode(text));
-        controller.close();
-      } catch (error) {
-        console.error("Claude stream ended early:", error);
-        controller.error(error);
-      }
-    },
-    cancel() { stream.abort(); }
-  }), { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+  return new Response(answer, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
 }

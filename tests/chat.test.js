@@ -1,34 +1,15 @@
-import { test, before, after, beforeEach } from "node:test";
+import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import http from "node:http";
 
-let server, mode, received;
-const sse = (res, events) => {
-  res.writeHead(200, { "content-type": "text/event-stream" });
-  for (const e of events) res.write(`event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`);
-  res.end();
+// Stand-in for Groq
+let mode, sent;
+globalThis.fetch = async (url, init) => {
+  sent = { url, headers: init.headers, body: JSON.parse(init.body) };
+  if (mode === "down") throw new TypeError("fetch failed");
+  if (typeof mode === "number") return new Response("{}", { status: mode });
+  return Response.json({ choices: [{ message: { role: "assistant", content: mode === "empty" ? "" : " Hello there " } }] });
 };
-
-before(async () => {
-  // Stand-in for the Claude API
-  server = http.createServer(async (req, res) => {
-    let raw = ""; for await (const c of req) raw += c;
-    received = JSON.parse(raw);
-    if (mode === "error") { res.writeHead(400, { "content-type": "application/json" }); return res.end('{"type":"error","error":{"type":"invalid_request_error","message":"no"}}'); }
-    const message = { id: "m", type: "message", role: "assistant", model: "x", content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } };
-    const text = mode === "empty" ? [] : [
-      { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
-      { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "Hello " } },
-      { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "there" } },
-      { type: "content_block_stop", index: 0 }];
-    sse(res, [{ type: "message_start", message }, ...text,
-      { type: "message_delta", delta: { stop_reason: mode === "empty" ? "refusal" : "end_turn", stop_sequence: null }, usage: { output_tokens: 2 } }, { type: "message_stop" }]);
-  }).listen(0);
-  await new Promise(r => server.once("listening", r));
-  process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${server.address().port}`;
-});
-after(() => server.close());
-beforeEach(() => { mode = "ok"; received = null; process.env.ANTHROPIC_API_KEY = "test"; });
+beforeEach(() => { mode = "ok"; sent = null; process.env.GROQ_API_KEY = "test"; });
 
 const { POST } = await import("../api/chat.js");
 await import("../chat-answers.js");
@@ -38,18 +19,19 @@ const post = (body, headers = {}) => POST(new Request("https://site.test/api/cha
 }));
 const user = content => ({ role: "user", content });
 
-test("streams the answer and sends the facts", async () => {
+test("sends the facts and returns the answer", async () => {
   const res = await post({ messages: [user("Hi")] });
   assert.equal(res.status, 200);
   assert.equal(await res.text(), "Hello there");
-  assert.match(received.system[0].text, /Wearable Fatigue Detection/);
-  assert.deepEqual(received.messages, [user("Hi")]);
+  assert.match(sent.body.messages[0].content, /Wearable Fatigue Detection/);
+  assert.deepEqual(sent.body.messages.slice(1), [user("Hi")]);
+  assert.equal(sent.headers.Authorization, "Bearer test");
 });
-test("503 without a key", async () => { delete process.env.ANTHROPIC_API_KEY; assert.equal((await post({ messages: [user("Hi")] })).status, 503); });
+test("503 without a key", async () => { delete process.env.GROQ_API_KEY; assert.equal((await post({ messages: [user("Hi")] })).status, 503); });
 test("rejects bad input", async () => {
   for (const b of ["{", "null", {}, { messages: [] }, { messages: [user("  ")] }, { messages: [user("x".repeat(1501))] }, { messages: [{ role: "system", content: "x" }] }, { messages: [user("a"), user("b"), user("c")] }])
     assert.equal((await post(b)).status, 400, JSON.stringify(b));
-  assert.equal(received, null);
+  assert.equal(sent, null);
 });
 test("rejects other websites", async () => {
   assert.equal((await post({ messages: [user("Hi")] }, { origin: "https://evil.test" })).status, 403);
@@ -58,12 +40,14 @@ test("rejects other websites", async () => {
 });
 test("limits one visitor", async () => {
   const codes = [];
-  for (let i = 0; i < 13; i++) codes.push((await post({ messages: [user("Hi")] }, { "x-forwarded-for": "9.9.9.9" })).status);
-  assert.deepEqual([codes[11], codes[12]], [200, 429]);
+  for (let i = 0; i < 9; i++) codes.push((await post({ messages: [user("Hi")] }, { "x-forwarded-for": "9.9.9.9" })).status);
+  assert.deepEqual([codes[7], codes[8]], [200, 429]);
 });
-test("API failure and empty answer give an error status", async () => {
-  mode = "error"; assert.equal((await post({ messages: [user("Hi")] })).status, 502);
-  mode = "empty"; assert.equal((await post({ messages: [user("Hi")] })).status, 502);
+test("failures give an error status, so the page uses built-in answers", async () => {
+  for (const [m, status] of [[429, 429], [401, 502], [500, 502], ["down", 502], ["empty", 502]]) {
+    mode = m;
+    assert.equal((await post({ messages: [user("Hi")] })).status, status, String(m));
+  }
 });
 test("built-in answers", () => {
   const cases = [

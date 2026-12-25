@@ -71,12 +71,12 @@
   /* ---------- Answers ---------- */
   async function askAI(onText) {
     const stop = new AbortController();
-    let timer = setTimeout(() => stop.abort(), 30000);
+    const timer = setTimeout(() => stop.abort(), 30000);
     try {
       const res = await fetch(ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: history.slice(-11) }),
+        body: JSON.stringify({ messages: history.slice(-7) }),
         signal: stop.signal
       });
       if (!res.ok) {
