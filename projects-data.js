@@ -1,13 +1,15 @@
-// Single source of truth for the project cards (index.html) and detail pages (project.html).
+// Single source of truth for the project list (index.html), detail pages (project.html)
+// and the chatbot (chat.js in the browser, api/chat.js on Vercel).
 // Images live in assets/projects/<id>/. fit:"contain" shows diagrams uncropped.
-window.PROJECTS = [
+globalThis.PROJECTS = [
   {
     id: "wearable-fatigue-detection", group: "AI / Machine Learning", type: "Embedded AI / ML",
     title: "Wearable Fatigue Detection",
     summary: "ESP32 wearable that reads ECG, PPG and motion, then classifies worker fatigue with machine learning.",
     tags: ["Python", "ESP32", "scikit-learn", "ECG", "PPG"],
     github: "https://github.com/dnsakibss/wearable-fatigue-detection",
-    cover: "cover.svg",
+    cover: "cover.webp",
+    metric: ["0.939", "ROC-AUC, one test subject"], // big number on the first project
     overview: "A compact wearable that combines a MAX30102 (PPG), MPU6050 (motion) and AD8232 (single-lead ECG) on an ESP32. R-peaks are detected on the device, the wearer presses a button to label fatigue moments, and a Python pipeline trains classifiers on episode-grouped data so training and test episodes never leak into each other. Built as a capstone project at AIUB.",
     highlights: [
       "On-device ECG R-peak detection with an adaptive baseline filter",
@@ -17,9 +19,9 @@ window.PROJECTS = [
     ],
     gallery: [
       { src: "workflow.png", caption: "Sensing, alert and logging workflow" },
-      { src: "circuit-diagram.png", caption: "Circuit diagram: sensors, indicators, controls and data pipeline" },
-      { src: "hardware.jpg", caption: "Prototype hardware with labelled components" },
-      { src: "session-timeline.png", caption: "Sensor streams over the 35-minute session (red = fatigue)" }
+      { src: "circuit-diagram.webp", caption: "Circuit diagram: sensors, indicators, controls and data pipeline" },
+      { src: "hardware.webp", caption: "Prototype hardware with labelled components" },
+      { src: "session-timeline.webp", caption: "Sensor streams over the 35-minute session (red = fatigue)" }
     ]
   },
   {
@@ -103,7 +105,7 @@ window.PROJECTS = [
     summary: "Java desktop application for rooms, guests, bookings and staff, built on OOP principles.",
     tags: ["Java", "OOP", "Swing GUI"],
     github: "https://github.com/dnsakibss/HOTEL-MANAGEMENT-SYSTEM",
-    cover: "cover.png",
+    cover: "", // add a screenshot to assets/projects/hotel-management-system/ and put its file name here
     overview: "A GUI-based hotel administration application for managing rooms, guests, bookings and staff. The code is split into entity classes, list managers, GUI panels and interfaces to show object-oriented design.",
     highlights: [
       "Room management: add, update and track availability and types",
@@ -111,7 +113,7 @@ window.PROJECTS = [
       "Staff management with roles",
       "Clear separation of Entity, EntityList, GUI and Interface layers"
     ],
-    gallery: [{ src: "cover.png", caption: "Application window" }]
+    gallery: []
   },
   {
     id: "project-simulator", group: "Graphics & Other Systems", type: "Software Engineering",

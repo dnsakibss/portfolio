@@ -1,53 +1,35 @@
-# dnsakibss.github.io
+# Nazmus Sakib Sami, portfolio
 
-Personal portfolio website for Nazmus Sakib.
+Plain HTML, CSS and JavaScript, with one Vercel Function for the chatbot. No build step.
 
-## Publish on GitHub Pages
+## Put it online with Vercel
 
-1. Create a **public** repository named exactly `dnsakibss.github.io`.
-2. Upload everything in this folder to the repository root.
-3. Go to **Settings → Pages**.
-4. Under **Build and deployment**, choose **Deploy from a branch**.
-5. Select `main` and `/ (root)`, then Save.
-6. Your site will be available at:
-  [https://dnsakibss.github.io/portfolio/](https://dnsakibss.github.io/portfolio/)
+1. Sign in at [vercel.com/new](https://vercel.com/new) with GitHub and import this repository.
+2. Leave the framework preset on **Other** and the build settings empty, then press **Deploy**.
 
-## Add your personal files
+The chatbot works straight away with built-in answers made from `projects-data.js` and `profile-data.js`.
 
-Put these files into the indicated locations:
+## Turn on AI answers (optional, paid)
 
-- `assets/profile.jpg` profile photo
-- `assets/cv.pdf` CV
-- `assets/research/paper-1.pdf`, `paper-2.pdf` research papers
-- `assets/certificates/certificate-1.jpg` etc. certificates
+1. Create an API key in the [Claude Console](https://platform.claude.com/) and set a monthly spend limit there.
+2. In Vercel, open **Settings > Environment Variables** and add `ANTHROPIC_API_KEY`. Never put the key in a file in this repository.
+3. Redeploy.
 
-Then edit `index.html` to replace placeholder publication information and your email.
+If the key is missing, or the AI can't be reached, the chatbot goes back to the built-in answers. The model and the limit of 12 questions per visitor in 10 minutes are set at the top of `api/chat.js`.
 
-## Projects
+## Change the content
 
-The featured project links are already connected to your GitHub repositories:
-- CivicLens
-- CivicLens2.0
-- Wearable Fatigue Detection
-- 4-Scene Transportation Environment
-- Library Management System
-- Hotel Management System
-- Project Simulator
+| What | Where |
+|---|---|
+| Projects | `projects-data.js`, with images in `assets/projects/<project-id>/` |
+| Skills, certificates and chatbot facts | `profile-data.js` |
+| Papers and education shown on the page | `index.html` (also update `profile-data.js` so the chatbot knows) |
+| Email and links | the contact section of `index.html` |
+| Built-in chatbot answers | `chat-answers.js` |
+| Colors | the variables at the top of `style.css` |
 
-## Project pages
+The Hotel Management System has no screenshot yet: add one to its folder and set `cover` in `projects-data.js`.
 
-- Edit `projects-data.js` to change project text, tags or images (one entry per project).
-- Images go in `assets/projects/<project-id>/`. `hotel-management-system/cover.png` is still missing: save a screenshot there.
-- Certificates: add `assets/certificates/certificate-01.jpg` ... `certificate-04.jpg`; the placeholders are replaced automatically and clicking opens a larger view.
+## Test
 
-## Interactive features
-
-All plain HTML/CSS/JS, no libraries or build step.
-
-- **Light/dark theme** toggle in the nav (remembers the visitor's choice)
-- **Animations:** hero entrance, typing role text, floating blobs, rotating photo ring, scroll-reveal on every section, counters, timeline line that draws in
-- **Projects:** filter buttons are generated from the `group` field in `projects-data.js`; the first project is shown as "Featured"
-- **Skills:** chips that match a project tag become clickable and filter the projects list
-- **Lightbox:** certificates and project galleries open full-screen; browse with ← → keys, arrow buttons or swipe
-- **Extras:** scroll progress bar, active-section nav highlight, back-to-top button, click-to-copy email
-- Motion is turned off automatically for visitors who set "reduce motion" in their OS
+`npm install`, then `npm test`. To run the site with the chatbot locally, use `npx vercel dev`.
