@@ -28,7 +28,7 @@ In December 2026 the free plan allowed 100 questions a day and 10 a minute. When
 | Papers and education shown on the page | `index.html` (also update `profile-data.js` so the chatbot knows) |
 | Email and links | the contact section of `index.html` |
 | Built-in chatbot answers | `chat-answers.js` |
-| Colors | the variables at the top of `style.css` |
+| Colors | the variables at the top of `style.css`: dark theme first, then light |
 
 The Hotel Management System has no screenshot yet: add one to its folder and set `cover` in `projects-data.js`.
 

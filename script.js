@@ -13,6 +13,32 @@
 
   const yr = $('#year'); if (yr) yr.textContent = new Date().getFullYear();
 
+  /* ---------- Theme: dark is the default, the choice is remembered ---------- */
+  const root = document.documentElement;
+  const themeBtn = $('.theme-btn');
+  const isLight = () => root.dataset.theme === 'light';
+  const syncTheme = () => {
+    themeBtn.setAttribute('aria-label', isLight() ? 'Switch to the dark theme' : 'Switch to the light theme');
+    $('meta[name=theme-color]').content = isLight() ? '#edf0f4' : '#0b1838';
+  };
+  const setTheme = light => { if (light) root.dataset.theme = 'light'; else delete root.dataset.theme; syncTheme(); };
+  syncTheme();
+  themeBtn.addEventListener('click', () => {
+    const light = !isLight();
+    try { localStorage.setItem('theme', light ? 'light' : 'dark'); } catch (e) {}
+    if (!document.startViewTransition || reduceMotion) return setTheme(light);
+    const r = themeBtn.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const size = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    root.classList.add('theming');
+    const change = document.startViewTransition(() => setTheme(light));
+    change.ready.then(() => root.animate(
+      { clipPath: ['circle(0 at ' + x + 'px ' + y + 'px)', 'circle(' + size + 'px at ' + x + 'px ' + y + 'px)'] },
+      { duration: 650, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+    change.finished.finally(() => root.classList.remove('theming'));
+  });
+  // Another tab changed the theme
+  window.addEventListener('storage', e => { if (e.key === 'theme') setTheme(e.newValue === 'light'); });
+
   /* ---------- Mobile menu ---------- */
   const menuBtn = $('.menu-btn');
   const navLinks = $('.nav-links');
@@ -28,12 +54,20 @@
 
   /* ---------- Scroll: solid nav, floating chat button, portrait drift ---------- */
   const hero = $('.hero');
+  const ecg = $('.ecg');
+  let lastY = window.scrollY, calm;
+  const pulse = rate => ecg?.getAnimations().forEach(a => { if (a.animationName === 'beat') a.playbackRate = rate; });
   let ticking = false;
   const onScroll = () => {
     const y = window.scrollY;
     $('.nav-wrap').classList.toggle('scrolled', y > 20);
     document.body.classList.toggle('past-hero', !hero || y > innerHeight * .6);
     if (hero && !reduceMotion && y < innerHeight) hero.style.setProperty('--y', y);
+    const max = root.scrollHeight - innerHeight;
+    root.style.setProperty('--p', max > 0 ? (y / max).toFixed(4) : 0);
+    // The heartbeat speeds up while the page is moving
+    if (hero && y < innerHeight && y !== lastY) { pulse(2.4); clearTimeout(calm); calm = setTimeout(() => pulse(1), 500); }
+    lastY = y;
     ticking = false;
   };
   window.addEventListener('scroll', () => { if (!ticking) { requestAnimationFrame(onScroll); ticking = true; } }, { passive: true });
@@ -47,16 +81,44 @@
   if (projectsRoot) {
     const link = p => 'project.html?id=' + encodeURIComponent(p.id);
     const src = p => 'assets/projects/' + esc(p.id) + '/' + esc(p.cover);
-    const [first, ...rest] = PROJECTS;
-    projectsRoot.innerHTML =
-      '<a class="feature" href="' + link(first) + '">' +
-        '<img src="' + src(first) + '" alt="" loading="lazy">' +
-        '<div><h3>' + esc(first.title) + '</h3><p>' + esc(first.summary) + '</p></div>' +
-        (first.metric ? '<em>' + esc(first.metric[0]) + '<small>' + esc(first.metric[1]) + '</small></em>' : '') +
-      '</a>' +
-      '<ul class="project-list">' + rest.map(p =>
-        '<li><a href="' + link(p) + '"><div><h3>' + esc(p.title) + '</h3><p>' + esc(p.tags.join(', ')) + '</p></div>' +
-        (p.cover ? '<img src="' + src(p) + '" alt="" loading="lazy">' : '<span class="go" aria-hidden="true">→</span>') + '</a></li>').join('') + '</ul>';
+    const draw = group => {
+      const shown = PROJECTS.filter(p => !group || p.group === group);
+      const first = shown.find(p => p.cover);
+      const rest = shown.filter(p => p !== first);
+      projectsRoot.classList.toggle('one', !rest.length);
+      projectsRoot.innerHTML =
+        '<a class="feature tilt" href="' + link(first) + '">' +
+          '<img src="' + src(first) + '" alt="">' +
+          '<div><h3>' + esc(first.title) + '</h3><p>' + esc(first.summary) + '</p></div>' +
+          (first.metric ? '<em>' + esc(first.metric[0]) + '<small>' + esc(first.metric[1]) + '</small></em>' : '') +
+        '</a>' +
+        (rest.length ? '<ul class="project-list">' + rest.map(p =>
+          '<li><a href="' + link(p) + '"><div><h3>' + esc(p.title) + '</h3><p>' + esc(p.tags.join(', ')) + '</p></div>' +
+          (p.cover ? '<img src="' + src(p) + '" alt="" loading="lazy">' : '<span class="go" aria-hidden="true">→</span>') + '</a></li>').join('') + '</ul>' : '');
+    };
+    draw('');
+
+    const filters = $('#filters');
+    ['', ...new Set(PROJECTS.map(p => p.group))].forEach(group => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = group || 'All';
+      b.setAttribute('aria-pressed', String(!group));
+      b.addEventListener('click', () => {
+        $$('button', filters).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        draw(group);
+        if (!reduceMotion) $$('.feature, .project-list li', projectsRoot).forEach((el, i) =>
+          el.animate([{ opacity: 0, translate: '0 24px' }, { opacity: 1, translate: '0 0' }], { duration: 450, delay: i * 60, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+      });
+      filters.append(b);
+    });
+
+    // The picture you click grows into the project page
+    projectsRoot.addEventListener('click', e => {
+      const img = e.target.closest('a')?.querySelector('img');
+      if (img && !e.ctrlKey && !e.metaKey) img.style.viewTransitionName = 'project';
+    });
+    window.addEventListener('pageshow', () => $$('img', projectsRoot).forEach(i => { i.style.viewTransitionName = ''; }));
   }
 
   /* ---------- Skills: each one asks the assistant ---------- */
@@ -72,17 +134,41 @@
   if (certsRoot) {
     certsRoot.innerHTML = PROFILE.certificates.map(c => {
       const base = 'assets/certificates/' + c.id;
-      return '<a class="cert" href="' + base + '.webp" target="_blank" rel="noopener" data-lightbox="certs">' +
+      return '<a class="cert tilt" href="' + base + '.webp" target="_blank" rel="noopener" data-lightbox="certs">' +
         '<img src="' + base + '-thumb.webp" alt="" loading="lazy" width="640" height="470">' +
         '<strong>' + esc(c.title) + '</strong><span>' + esc(c.event) + '</span></a>';
     }).join('');
+  }
+
+  /* ---------- Cards lean toward the pointer ---------- */
+  if (finePointer && !reduceMotion) {
+    document.addEventListener('pointermove', e => {
+      const card = e.target.closest?.('.tilt');
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 7 + 'deg');
+      card.style.setProperty('--rx', ((e.clientY - r.top) / r.height - .5) * -7 + 'deg');
+    }, { passive: true });
+    document.addEventListener('pointerout', e => {
+      const card = e.target.closest?.('.tilt');
+      if (card && !card.contains(e.relatedTarget)) { card.style.removeProperty('--rx'); card.style.removeProperty('--ry'); }
+    });
+  }
+
+  /* ---------- Current section in the nav ---------- */
+  if ('IntersectionObserver' in window) {
+    const spy = new IntersectionObserver(entries => entries.forEach(en => {
+      if (!en.isIntersecting) return;
+      $$('a', navLinks).forEach(a => a.getAttribute('href') === '#' + en.target.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+    }), { rootMargin: '-45% 0px -50% 0px' });
+    $$('main section[id]').forEach(x => spy.observe(x));
   }
 
   /* ---------- Scroll reveal ---------- */
   if ('IntersectionObserver' in window && !reduceMotion) {
     const io = new IntersectionObserver(entries => entries.forEach(en => {
       if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
-    }), { rootMargin: '0px 0px -8% 0px' });
+    }), { rootMargin: '99999px 0px -8% 0px' });
     $$('.title, .feature, .project-list li, .paper, .edu li, .skill-row, .cert, .contact-links a').forEach(el => { el.classList.add('reveal'); io.observe(el); });
   }
 
@@ -96,6 +182,14 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
   };
+
+  /* ---------- Copy a paper's citation ---------- */
+  $$('[data-cite]').forEach(btn => btn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(PROFILE.papers[btn.dataset.cite].cite);
+      toast('Citation copied');
+    } catch (e) { toast('Copying is blocked in this browser'); }
+  }));
 
   /* ---------- Copy email ---------- */
   $$('.copy-email').forEach(btn => btn.addEventListener('click', async () => {

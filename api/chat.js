@@ -12,7 +12,7 @@ const LIMIT = 8; // questions per visitor in each window; the free plan allows 1
 const WINDOW_MS = 10 * 60 * 1000;
 
 const facts = JSON.stringify({
-  profile: globalThis.PROFILE,
+  profile: { ...globalThis.PROFILE, papers: globalThis.PROFILE.papers.map(({ title, venue }) => ({ title, venue })) },
   projects: globalThis.PROJECTS.map(({ title, type, summary, tags, highlights }) => ({ title, type, summary, tags, highlights }))
 });
 

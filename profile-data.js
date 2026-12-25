@@ -16,8 +16,8 @@ globalThis.PROFILE = {
     "Embedded systems": ["ESP32", "ECG", "PPG", "MPU6050", "MAX30102"]
   },
   papers: [
-    { title: "Design and Development of Bio-Degradable IoT Systems for Sustainable Green Energy Monitoring and Management", short: "Bio-Degradable IoT Systems", venue: "IEEE ICCIT 2025", url: "https://ieeexplore.ieee.org/document/11491535" },
-    { title: "Cox's Bazar & the Blue Flag Standard: A Study on Coastal Tourism Sustainability", short: "Cox's Bazar & the Blue Flag Standard", venue: "ICEBTM 2025", url: "https://www.researchgate.net/publication/411190387_Cox's_bazar_the_blue_flag_standard_a_study_on_coastal_tourism_sustainability" }
+    { title: "Design and Development of Bio-Degradable IoT Systems for Sustainable Green Energy Monitoring and Management", short: "Bio-Degradable IoT Systems", venue: "IEEE ICCIT 2025", cite: "J. Ferdous, M. S. Zaman, N. S. Sami, K. W. Tabassum and M. M. Ahmmed, \"Design and Development of Bio-Degradable IoT Systems for Sustainable Green Energy Monitoring and Management,\" 2025 28th International Conference on Computer and Information Technology (ICCIT), IEEE, 2025, pp. 1986-1991. DOI: 10.1109/ICCIT68739.2025.11491535", url: "https://ieeexplore.ieee.org/document/11491535" },
+    { title: "Cox's Bazar & the Blue Flag Standard: A Study on Coastal Tourism Sustainability", short: "Cox's Bazar & the Blue Flag Standard", venue: "ICEBTM 2025", cite: "K. W. Tabassum, N. S. Sami, J. Ferdous, M. S. Zaman and M. M. Ahmmed, \"Cox's Bazar & the Blue Flag Standard: A Study on Coastal Tourism Sustainability,\" International Conference on Economics, Business and Technology Management (ICEBTM 2025), IUB, 2025, pp. 30-32. DOI: 10.67508/iub.icebtm.2025.004", url: "https://www.researchgate.net/publication/411190387_Cox's_bazar_the_blue_flag_standard_a_study_on_coastal_tourism_sustainability" }
   ],
   certificates: [
     { id: "ICPSDT", title: "Presented a paper on AI for smart city sensor networks", event: "ICPSDT 2025, CUET" },

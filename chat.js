@@ -4,7 +4,10 @@
   const $ = s => document.querySelector(s);
   const panel = $('#chat'), log = $('.chat-log'), suggest = $('.chat-suggest'), form = $('#chat-form'), input = $('#chat-input');
   const ENDPOINT = 'api/chat';
-  const history = []; // {role, content}
+  const SAVED = 'chat'; // the conversation lasts until the tab is closed
+  let history = []; // {role, content}
+  try { history = JSON.parse(sessionStorage.getItem(SAVED)) || []; } catch (e) {}
+  const save = () => { try { sessionStorage.setItem(SAVED, JSON.stringify(history.slice(-20))); } catch (e) {} };
   let aiAvailable = true, busy = false, opener = null;
 
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
@@ -16,11 +19,18 @@
     opener = document.activeElement;
     panel.hidden = false;
     document.body.classList.add('chat-open');
-    if (!log.childElementCount) {
-      log.append(el('p', 'bot', 'Hi there, welcome! What would you like to know about Sakib?'));
-      showSuggestions(['What did Sakib build with ECG?', 'Any published papers?', 'Which projects use C#?', 'Is Sakib looking for a job?']);
-    }
+    if (!log.childElementCount) start();
+    toEnd();
     input.focus({ preventScroll: true });
+  }
+  function start() {
+    log.append(el('p', 'bot', 'Hi there, welcome! What would you like to know about Sakib?'));
+    history.forEach((m, i) => {
+      log.append(el('p', m.role === 'user' ? 'user' : 'bot', m.content));
+      const cards = m.role === 'assistant' && cardsFor(m.content, history[i - 1]?.content || '');
+      if (cards) log.append(cards);
+    });
+    if (!history.length) showSuggestions(['What did Sakib build with ECG?', 'Any published papers?', 'Which projects use C#?', 'Is Sakib looking for a job?']);
   }
   function close() {
     panel.hidden = true;
@@ -28,6 +38,14 @@
     opener?.focus?.({ preventScroll: true });
   }
   $('.chat-close').addEventListener('click', close);
+  $('.chat-clear').addEventListener('click', () => {
+    if (busy) return;
+    history = [];
+    save();
+    log.replaceChildren();
+    start();
+    input.focus();
+  });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden && !$('.lightbox')) close(); });
 
   function showSuggestions(items) {
@@ -118,6 +136,7 @@
     bubble.classList.remove('typing');
     bubble.textContent = answer;
     history.push({ role: 'assistant', content: answer.slice(0, 1500) });
+    save();
     const cards = cardsFor(answer, question);
     if (cards) log.append(cards);
     toEnd();
